@@ -517,6 +517,39 @@ let allEvents = [];
 let currentFilter = "";
 let currentTimeFilter = "last14";
 
+function localYmd(date){
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, "0");
+  const d = String(date.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+function addDays(date, days){
+  const copy = new Date(date);
+  copy.setDate(copy.getDate() + days);
+  return copy;
+}
+
+function humanDay(ymd){
+  const d = new Date(ymd + "T00:00:00");
+  return d.toLocaleDateString(undefined, {month:"short", day:"numeric"});
+}
+
+function getTimeWindow(value){
+  if (!value || value === "all") return null;
+  if (value.startsWith("month:")){
+    const ym = value.slice(6);
+    return {type:"month", start: ym + "-01", end: null, label: monthLabel(ym)};
+  }
+  const daysMap = {last7:7, last14:14, last30:30};
+  const span = daysMap[value];
+  if (!span) return null;
+  const end = new Date();
+  end.setHours(12,0,0,0);
+  const start = addDays(end, -(span - 1));
+  return {type:"days", start: localYmd(start), end: localYmd(end), label: timeFilterLabel(value)};
+}
+
 async function loadData(){
   const res = await fetch("/api/WHAT_tools_data");
   const data = await res.json();
@@ -577,14 +610,9 @@ function filterByTime(events, value){
     const ym = value.slice(6);
     return events.filter(e => e.date.slice(0,7) === ym);
   }
-  const daysMap = {last7:7, last14:14, last30:30};
-  const span = daysMap[value];
-  if (!span) return events;
-  const cutoff = new Date();
-  cutoff.setHours(0,0,0,0);
-  cutoff.setDate(cutoff.getDate() - (span - 1));
-  const cutoffStr = cutoff.toISOString().slice(0,10);
-  return events.filter(e => e.date >= cutoffStr);
+  const window = getTimeWindow(value);
+  if (!window) return events;
+  return events.filter(e => e.date >= window.start && e.date <= window.end);
 }
 
 function timeFilterLabel(value){
@@ -605,7 +633,16 @@ function applyFilterAndRender(){
   const tag = document.getElementById("active-tag");
   const parts = [];
   if (currentFilter) parts.push(currentFilter);
-  if (currentTimeFilter !== "last14") parts.push(timeFilterLabel(currentTimeFilter).toLowerCase());
+  if (currentTimeFilter !== "last14"){
+    const window = getTimeWindow(currentTimeFilter);
+    if (window && window.type === "days"){
+      parts.push(`${timeFilterLabel(currentTimeFilter).toLowerCase()} (${humanDay(window.start)} - ${humanDay(window.end)})`);
+    } else if (window && window.type === "month"){
+      parts.push(window.label.toLowerCase());
+    } else {
+      parts.push(timeFilterLabel(currentTimeFilter).toLowerCase());
+    }
+  }
   if (parts.length){
     tag.style.display = "inline-block";
     tag.textContent = `showing: ${parts.join(" \u00b7 ")}`;
@@ -679,7 +716,7 @@ function render(events, allEventsForColor){
   const userAppCount = {};       // user -> app -> count
   const dayAppCount = {};        // day -> app -> count
   const dayUserAppCount = {};    // day -> app -> {user: count} (for tooltip)
-  const today = new Date().toISOString().slice(0,10);
+  const today = localYmd(new Date());
   let todayCount = 0;
 
   events.forEach(e => {
