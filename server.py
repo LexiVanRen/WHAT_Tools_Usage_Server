@@ -22,8 +22,9 @@ GET /WHAT_tools_overview/
 
 import json
 import os
+import random
 import threading
-from datetime import datetime
+from datetime import datetime, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse
 
@@ -54,7 +55,33 @@ def save_data(data):
     os.replace(tmp_path, DATA_FILE)
 
 
+
 def record_event(username: str, app_name: str):
+    username = username.strip().lower()
+    app_name = app_name.strip().capitalize()
+
+    start = datetime(2026, 1, 1)   # pick your allowed start date
+    end = datetime(2026, 12, 31, 23, 59, 59)
+
+    random_dt = start + timedelta(
+        seconds=random.randint(0, int((end - start).total_seconds()))
+    )
+
+    event = {
+        "username": username,
+        "app_name": app_name,
+        "timestamp": random_dt.isoformat(timespec="seconds"),
+        "date": random_dt.strftime("%Y-%m-%d"),
+    }
+
+    with _lock:
+        data = load_data()
+        data["events"].append(event)
+        save_data(data)
+
+    return event
+
+def record_event_old(username: str, app_name: str):
     username = username.strip().lower()
     app_name = app_name.strip().capitalize()
     now = datetime.now()
@@ -388,6 +415,116 @@ OVERVIEW_HTML = r"""<!DOCTYPE html>
     color:var(--text-dim);
     width:28px;
   }
+  #app-focus-section{display:none;}
+  .app-focus-grid{
+    display:flex;
+    flex-direction:column;
+    gap:20px;
+  }
+  .app-focus-side .num{font-family:var(--mono); font-size:30px; font-weight:600; color:var(--amber);}
+  .app-focus-side .lbl{color:var(--text-dim); font-size:12px; text-transform:uppercase; letter-spacing:.08em; margin:2px 0 16px;}
+  .app-focus-side .meta-row{
+    display:flex;
+    justify-content:space-between;
+    font-family:var(--mono);
+    font-size:12px;
+    color:var(--text-dim);
+    padding:6px 0;
+    border-bottom:1px solid var(--line);
+  }
+  .app-focus-side .meta-row span:last-child{color:var(--text);}
+  .app-bucket-row{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:12px;
+    margin-top:10px;
+    padding-top:10px;
+    border-top:1px solid var(--line);
+    font-family:var(--mono);
+    font-size:12px;
+    color:var(--text-dim);
+  }
+  .app-bucket-row select{
+    background:var(--panel-2);
+    color:var(--text);
+    border:1px solid var(--line);
+    border-radius:7px;
+    padding:7px 10px;
+    font-family:var(--mono);
+    font-size:12px;
+    cursor:pointer;
+  }
+  .app-bucket-row select:focus-visible{outline:2px solid var(--teal); outline-offset:2px;}
+  .app-time-chart{
+    width:100%;
+    overflow:hidden;
+  }
+  .app-time-chart svg{
+    width:100%;
+    height:320px;
+    display:block;
+  }
+  .line-axis, .line-grid{
+    stroke:var(--line);
+    stroke-width:1;
+    shape-rendering:crispEdges;
+  }
+  .line-grid{
+    opacity:.7;
+  }
+  .line-label{
+    font-family:var(--mono);
+    font-size:12px;
+    fill:var(--text);
+    paint-order:stroke;
+    stroke:rgba(16,20,26,.35);
+    stroke-width:3px;
+    stroke-linejoin:round;
+  }
+  .line-path{
+    fill:none;
+    stroke-width:3;
+    stroke-linecap:round;
+    stroke-linejoin:round;
+  }
+  .line-point{
+    stroke:#10141a;
+    stroke-width:2;
+    cursor:pointer;
+  }
+  .line-point:hover{
+    stroke:#fff;
+  }
+  .line-fill{
+    fill:none;
+    stroke-width:2.5;
+    stroke-linecap:round;
+    stroke-linejoin:round;
+    opacity:.95;
+  }
+  .line-badge{
+    display:inline-flex;
+    align-items:center;
+    gap:6px;
+    font-family:var(--mono);
+    font-size:11px;
+    color:var(--text-dim);
+  }
+  .line-badge.toggleable{
+    cursor:pointer;
+    user-select:none;
+  }
+  .line-badge.is-hidden{
+    opacity:.35;
+    text-decoration:line-through;
+  }
+  .line-badge .dot{
+    width:9px;
+    height:9px;
+    border-radius:3px;
+    display:inline-block;
+  }
 </style>
 </head>
 <body>
@@ -408,6 +545,10 @@ OVERVIEW_HTML = r"""<!DOCTYPE html>
     <label for="user-filter">Filter by user</label>
     <select id="user-filter">
       <option value="">All users</option>
+    </select>
+    <label for="app-filter">Filter by app</label>
+    <select id="app-filter">
+      <option value="">All apps</option>
     </select>
     <label for="time-filter">Time range</label>
     <select id="time-filter">
@@ -434,6 +575,21 @@ OVERVIEW_HTML = r"""<!DOCTYPE html>
     <div class="panel focus-grid">
       <div class="focus-side" id="focus-side"></div>
       <div class="focus-apps" id="focus-apps"></div>
+    </div>
+  </section>
+
+  <section id="app-focus-section">
+    <div class="section-head">
+      <span class="idx">00</span>
+      <h2 id="app-focus-title">Application focus</h2>
+      <span class="hint">usage over time by user</span>
+    </div>
+    <div class="panel app-focus-grid">
+      <div class="app-focus-side" id="app-focus-side"></div>
+      <div>
+        <div class="app-time-chart" id="app-time-chart"></div>
+        <div class="legend" id="app-user-legend"></div>
+      </div>
     </div>
   </section>
 
@@ -515,13 +671,26 @@ function bindSegTooltips(){
 
 let allEvents = [];
 let currentFilter = "";
+let currentAppFilter = "";
 let currentTimeFilter = "last14";
+let currentAppBucket = "day";
+let currentAppHiddenApps = new Set();
 
 function localYmd(date){
   const y = date.getFullYear();
   const m = String(date.getMonth() + 1).padStart(2, "0");
   const d = String(date.getDate()).padStart(2, "0");
   return `${y}-${m}-${d}`;
+}
+
+function daysBetween(startYmd, endYmd){
+  const days = [];
+  const start = new Date(startYmd + "T00:00:00");
+  const end = new Date(endYmd + "T00:00:00");
+  for (let cursor = new Date(start); cursor <= end; cursor.setDate(cursor.getDate() + 1)){
+    days.push(localYmd(cursor));
+  }
+  return days;
 }
 
 function addDays(date, days){
@@ -555,6 +724,7 @@ async function loadData(){
   const data = await res.json();
   allEvents = data.events || [];
   populateUserFilter(allEvents);
+  populateAppFilter(allEvents);
   populateMonthOptions(allEvents);
   applyFilterAndRender();
   document.getElementById("last-refresh").textContent = new Date().toLocaleTimeString();
@@ -577,6 +747,24 @@ function populateUserFilter(events){
     if (o.value && !users.includes(o.value)) o.remove();
   });
   select.value = currentFilter;
+}
+
+function populateAppFilter(events){
+  const select = document.getElementById("app-filter");
+  const apps = Array.from(new Set(events.map(e => e.app_name))).sort();
+  const existing = new Set(Array.from(select.options).map(o => o.value));
+  apps.forEach(a => {
+    if (!existing.has(a)){
+      const opt = document.createElement("option");
+      opt.value = a;
+      opt.textContent = a;
+      select.appendChild(opt);
+    }
+  });
+  Array.from(select.options).forEach(o => {
+    if (o.value && !apps.includes(o.value)) o.remove();
+  });
+  select.value = currentAppFilter;
 }
 
 function monthLabel(ym){
@@ -623,16 +811,21 @@ function timeFilterLabel(value){
 
 function applyFilterAndRender(){
   const timeScoped = filterByTime(allEvents, currentTimeFilter);
-  const fullyFiltered = currentFilter
-    ? timeScoped.filter(e => e.username === currentFilter)
+  const appScoped = currentAppFilter
+    ? timeScoped.filter(e => e.app_name === currentAppFilter)
     : timeScoped;
+  const fullyFiltered = currentFilter
+    ? appScoped.filter(e => e.username === currentFilter)
+    : appScoped;
 
   render(fullyFiltered, allEvents);
-  renderFocus(currentFilter, timeScoped);
+  renderFocus(currentFilter, fullyFiltered);
+  renderAppUsageBucketChart(currentAppFilter, fullyFiltered);
 
   const tag = document.getElementById("active-tag");
   const parts = [];
   if (currentFilter) parts.push(currentFilter);
+  if (currentAppFilter) parts.push(currentAppFilter);
   if (currentTimeFilter !== "last14"){
     const window = getTimeWindow(currentTimeFilter);
     if (window && window.type === "days"){
@@ -655,14 +848,23 @@ document.getElementById("user-filter").addEventListener("change", (e) => {
   currentFilter = e.target.value;
   applyFilterAndRender();
 });
+document.getElementById("app-filter").addEventListener("change", (e) => {
+  currentAppFilter = e.target.value;
+  currentAppHiddenApps = new Set();
+  applyFilterAndRender();
+});
 document.getElementById("time-filter").addEventListener("change", (e) => {
   currentTimeFilter = e.target.value;
   applyFilterAndRender();
 });
 document.getElementById("clear-filter").addEventListener("click", () => {
   currentFilter = "";
+  currentAppFilter = "";
   currentTimeFilter = "last14";
+  currentAppBucket = "day";
+  currentAppHiddenApps = new Set();
   document.getElementById("user-filter").value = "";
+  document.getElementById("app-filter").value = "";
   document.getElementById("time-filter").value = "last14";
   applyFilterAndRender();
 });
@@ -706,6 +908,946 @@ function renderFocus(username, events){
       <div class="app-bar-count">${count}</div>
     </div>`;
   }).join("") || `<div class="empty">No events for this user yet.</div>`;
+}
+
+function renderAppFocus(appName, events){
+  const section = document.getElementById("app-focus-section");
+  if (!appName){
+    section.style.display = "none";
+    return;
+  }
+  section.style.display = "block";
+
+  const users = Array.from(new Set(events.map(e => e.username))).sort();
+  const dayList = Array.from(new Set(events.map(e => e.date))).sort();
+  const appEvents = events.filter(e => e.app_name === appName);
+  const userCounts = {};
+  const dayUserCount = {};
+  appEvents.forEach(e => {
+    userCounts[e.username] = (userCounts[e.username] || 0) + 1;
+    dayUserCount[e.date] = dayUserCount[e.date] || {};
+    dayUserCount[e.date][e.username] = (dayUserCount[e.date][e.username] || 0) + 1;
+  });
+
+  const orderedUsers = Object.entries(userCounts).sort((a,b) => b[1] - a[1]).map(([u]) => u);
+  const userList = orderedUsers.length ? orderedUsers : users;
+  const globalUserList = userList.length ? userList : users;
+  const window = getTimeWindow(currentTimeFilter);
+  const days = window && window.start && window.end
+    ? daysBetween(window.start, window.end)
+    : (dayList.length > 60 ? dayList.slice(-60) : dayList);
+  const maxTotal = Math.max(...days.map(d => Object.values(dayUserCount[d] || {}).reduce((a,b)=>a+b,0)), 1);
+  const total = appEvents.length;
+  const uniqueUsers = Object.keys(userCounts).length;
+  const topUser = orderedUsers.length ? `${orderedUsers[0]} (${userCounts[orderedUsers[0]]})` : "—";
+  const peakDay = days.slice().sort((a,b) => {
+    const aTotal = Object.values(dayUserCount[a] || {}).reduce((x,y)=>x+y,0);
+    const bTotal = Object.values(dayUserCount[b] || {}).reduce((x,y)=>x+y,0);
+    return bTotal - aTotal;
+  })[0];
+  const peakDayTotal = peakDay ? Object.values(dayUserCount[peakDay] || {}).reduce((a,b)=>a+b,0) : 0;
+
+  document.getElementById("app-focus-title").textContent = `Application focus — ${appName}`;
+  document.getElementById("app-focus-side").innerHTML = `
+    <div class="num">${total}</div>
+    <div class="lbl">Total events</div>
+    <div class="meta-row"><span>Unique users</span><span>${uniqueUsers}</span></div>
+    <div class="meta-row"><span>Top user</span><span>${topUser}</span></div>
+    <div class="meta-row"><span>Peak day</span><span>${peakDay ? fmtDay(peakDay) : "—"}</span></div>
+    <div class="meta-row"><span>Peak day total</span><span>${peakDayTotal}</span></div>
+  `;
+
+  const palette = ["#5eead4","#f5a623","#f5719c","#a78bfa","#60a5fa","#84cc16","#fb923c","#38bdf8","#e879f9","#facc15"];
+  const userColor = (name) => palette[globalUserList.indexOf(name) % palette.length];
+  const chartEl = document.getElementById("app-time-chart");
+  if (days.length === 0){
+    chartEl.innerHTML = `<div class="empty">No events for this app in the selected time range.</div>`;
+    document.getElementById("app-user-legend").innerHTML = "";
+    return;
+  }
+
+  chartEl.innerHTML = days.map(d => {
+    const usersForDay = dayUserCount[d] || {};
+    const totalForDay = Object.values(usersForDay).reduce((a,b)=>a+b,0);
+    const segs = Object.keys(usersForDay).sort((a,b) => usersForDay[b] - usersForDay[a]).map(u => {
+      const count = usersForDay[u];
+      const heightPx = Math.max(4, Math.round((count / maxTotal) * 180));
+      const tip = `${appName}: ${count} (${u})`;
+      return `<div class="app-seg" style="height:${heightPx}px;background:${userColor(u)}" data-tip="${tip.replace(/"/g,'&quot;')}"></div>`;
+    }).join("");
+    return `<div class="app-day-col">
+      <div class="app-stack">${segs}</div>
+      <div class="day-total">${totalForDay}</div>
+      <div class="day-label">${fmtDay(d)}</div>
+    </div>`;
+  }).join("");
+
+  const legendUsers = Object.entries(userCounts).sort((a,b) => b[1] - a[1]);
+  document.getElementById("app-user-legend").innerHTML = legendUsers.map(([u, count]) =>
+    `<span class="item"><span class="dot" style="background:${userColor(u)}"></span>${u} (${count})</span>`
+  ).join("");
+
+  const tooltip = document.getElementById("chart-tooltip");
+  document.querySelectorAll("#app-time-chart .app-seg").forEach(seg => {
+    seg.addEventListener("mouseenter", (e) => {
+      tooltip.textContent = seg.getAttribute("data-tip");
+      tooltip.style.display = "block";
+      const pad = 16;
+      let x = e.clientX + pad;
+      let y = e.clientY - 12;
+      const maxX = window.innerWidth - tooltip.offsetWidth - 10;
+      if (x > maxX) x = e.clientX - tooltip.offsetWidth - pad;
+      tooltip.style.left = x + "px";
+      tooltip.style.top = y + "px";
+    });
+    seg.addEventListener("mousemove", (e) => {
+      const pad = 16;
+      let x = e.clientX + pad;
+      let y = e.clientY - 12;
+      const maxX = window.innerWidth - tooltip.offsetWidth - 10;
+      if (x > maxX) x = e.clientX - tooltip.offsetWidth - pad;
+      tooltip.style.left = x + "px";
+      tooltip.style.top = y + "px";
+    });
+    seg.addEventListener("mouseleave", () => { tooltip.style.display = "none"; });
+  });
+}
+
+function renderAppFocusView(appName, events){
+  const section = document.getElementById("app-focus-section");
+  if (!appName){
+    section.style.display = "none";
+    return;
+  }
+  section.style.display = "block";
+
+  const users = Array.from(new Set(events.map(e => e.username))).sort();
+  const dayList = Array.from(new Set(events.map(e => e.date))).sort();
+  const appEvents = events.filter(e => e.app_name === appName);
+  const userCounts = {};
+  const dayUserCount = {};
+  appEvents.forEach(e => {
+    userCounts[e.username] = (userCounts[e.username] || 0) + 1;
+    dayUserCount[e.date] = dayUserCount[e.date] || {};
+    dayUserCount[e.date][e.username] = (dayUserCount[e.date][e.username] || 0) + 1;
+  });
+
+  const orderedUsers = Object.entries(userCounts).sort((a,b) => b[1] - a[1]).map(([u]) => u);
+  const globalUserList = orderedUsers.length ? orderedUsers : users;
+  const timeWindow = getTimeWindow(currentTimeFilter);
+  const days = timeWindow && timeWindow.start && timeWindow.end
+    ? daysBetween(timeWindow.start, timeWindow.end)
+    : (dayList.length > 60 ? dayList.slice(-60) : dayList);
+  const maxTotal = Math.max(...days.map(d => Object.values(dayUserCount[d] || {}).reduce((a,b)=>a+b,0)), 1);
+  const total = appEvents.length;
+  const uniqueUsers = Object.keys(userCounts).length;
+  const topUser = orderedUsers.length ? `${orderedUsers[0]} (${userCounts[orderedUsers[0]]})` : "—";
+  const peakDay = days.slice().sort((a,b) => {
+    const aTotal = Object.values(dayUserCount[a] || {}).reduce((x,y)=>x+y,0);
+    const bTotal = Object.values(dayUserCount[b] || {}).reduce((x,y)=>x+y,0);
+    return bTotal - aTotal;
+  })[0];
+  const peakDayTotal = peakDay ? Object.values(dayUserCount[peakDay] || {}).reduce((a,b)=>a+b,0) : 0;
+
+  document.getElementById("app-focus-title").textContent = `Application focus — ${appName}`;
+  document.getElementById("app-focus-side").innerHTML = `
+    <div class="num">${total}</div>
+    <div class="lbl">Total events</div>
+    <div class="meta-row"><span>Unique users</span><span>${uniqueUsers}</span></div>
+    <div class="meta-row"><span>Top user</span><span>${topUser}</span></div>
+    <div class="meta-row"><span>Peak day</span><span>${peakDay ? fmtDay(peakDay) : "—"}</span></div>
+    <div class="meta-row"><span>Peak day total</span><span>${peakDayTotal}</span></div>
+  `;
+
+  const palette = ["#5eead4","#f5a623","#f5719c","#a78bfa","#60a5fa","#84cc16","#fb923c","#38bdf8","#e879f9","#facc15"];
+  const userColor = (name) => {
+    const idx = globalUserList.indexOf(name);
+    return palette[(idx >= 0 ? idx : 0) % palette.length];
+  };
+  const chartEl = document.getElementById("app-time-chart");
+  if (days.length === 0){
+    chartEl.innerHTML = `<div class="empty">No events for this app in the selected time range.</div>`;
+    document.getElementById("app-user-legend").innerHTML = "";
+    return;
+  }
+
+  chartEl.innerHTML = days.map(d => {
+    const usersForDay = dayUserCount[d] || {};
+    const totalForDay = Object.values(usersForDay).reduce((a,b)=>a+b,0);
+    const segs = Object.keys(usersForDay).sort((a,b) => usersForDay[b] - usersForDay[a]).map(u => {
+      const count = usersForDay[u];
+      const heightPx = Math.max(4, Math.round((count / maxTotal) * 180));
+      const tip = `${appName}: ${count} (${u})`;
+      return `<div class="app-seg" style="height:${heightPx}px;background:${userColor(u)}" data-tip="${tip.replace(/"/g,'&quot;')}"></div>`;
+    }).join("");
+    return `<div class="app-day-col">
+      <div class="app-stack">${segs}</div>
+      <div class="day-total">${totalForDay}</div>
+      <div class="day-label">${fmtDay(d)}</div>
+    </div>`;
+  }).join("");
+
+  const legendUsers = Object.entries(userCounts).sort((a,b) => b[1] - a[1]);
+  document.getElementById("app-user-legend").innerHTML = legendUsers.map(([u, count]) =>
+    `<span class="item"><span class="dot" style="background:${userColor(u)}"></span>${u} (${count})</span>`
+  ).join("");
+
+  const tooltip = document.getElementById("chart-tooltip");
+  document.querySelectorAll("#app-time-chart .app-seg").forEach(seg => {
+    const position = (e) => {
+      const pad = 16;
+      let x = e.clientX + pad;
+      let y = e.clientY - 12;
+      const maxX = window.innerWidth - tooltip.offsetWidth - 10;
+      if (x > maxX) x = e.clientX - tooltip.offsetWidth - pad;
+      tooltip.style.left = x + "px";
+      tooltip.style.top = y + "px";
+    };
+    seg.addEventListener("mouseenter", (e) => {
+      tooltip.textContent = seg.getAttribute("data-tip");
+      tooltip.style.display = "block";
+      position(e);
+    });
+    seg.addEventListener("mousemove", position);
+    seg.addEventListener("mouseleave", () => { tooltip.style.display = "none"; });
+  });
+}
+
+function renderAppFocusLineChart(appName, events){
+  const section = document.getElementById("app-focus-section");
+  if (!appName){
+    section.style.display = "none";
+    return;
+  }
+  section.style.display = "block";
+
+  const users = Array.from(new Set(events.map(e => e.username))).sort();
+  const dayList = Array.from(new Set(events.map(e => e.date))).sort();
+  const appEvents = events.filter(e => e.app_name === appName);
+  const userCounts = {};
+  const dayUserCount = {};
+  appEvents.forEach(e => {
+    userCounts[e.username] = (userCounts[e.username] || 0) + 1;
+    dayUserCount[e.date] = dayUserCount[e.date] || {};
+    dayUserCount[e.date][e.username] = (dayUserCount[e.date][e.username] || 0) + 1;
+  });
+
+  const orderedUsers = Object.entries(userCounts).sort((a,b) => b[1] - a[1]).map(([u]) => u);
+  const userList = orderedUsers.length ? orderedUsers : users;
+  const timeWindow = getTimeWindow(currentTimeFilter);
+  const days = timeWindow && timeWindow.start && timeWindow.end
+    ? daysBetween(timeWindow.start, timeWindow.end)
+    : (dayList.length > 60 ? dayList.slice(-60) : dayList);
+
+  const total = appEvents.length;
+  const uniqueUsers = Object.keys(userCounts).length;
+  const topUser = orderedUsers.length ? `${orderedUsers[0]} (${userCounts[orderedUsers[0]]})` : "—";
+  const peakDay = days.slice().sort((a,b) => {
+    const aTotal = Object.values(dayUserCount[a] || {}).reduce((x,y)=>x+y,0);
+    const bTotal = Object.values(dayUserCount[b] || {}).reduce((x,y)=>x+y,0);
+    return bTotal - aTotal;
+  })[0];
+  const peakDayTotal = peakDay ? Object.values(dayUserCount[peakDay] || {}).reduce((a,b)=>a+b,0) : 0;
+
+  document.getElementById("app-focus-title").textContent = `Application focus — ${appName}`;
+  document.getElementById("app-focus-side").innerHTML = `
+    <div class="num">${total}</div>
+    <div class="lbl">Total events</div>
+    <div class="meta-row"><span>Unique users</span><span>${uniqueUsers}</span></div>
+    <div class="meta-row"><span>Top user</span><span>${topUser}</span></div>
+    <div class="meta-row"><span>Peak day</span><span>${peakDay ? fmtDay(peakDay) : "—"}</span></div>
+    <div class="meta-row"><span>Peak day total</span><span>${peakDayTotal}</span></div>
+  `;
+
+  const palette = ["#5eead4","#f5a623","#f5719c","#a78bfa","#60a5fa","#84cc16","#fb923c","#38bdf8","#e879f9","#facc15"];
+  const userColor = (name) => {
+    const idx = userList.indexOf(name);
+    return palette[(idx >= 0 ? idx : 0) % palette.length];
+  };
+  const chartEl = document.getElementById("app-time-chart");
+  const legendEl = document.getElementById("app-user-legend");
+
+  if (days.length === 0){
+    chartEl.innerHTML = `<div class="empty">No events for this app in the selected time range.</div>`;
+    legendEl.innerHTML = "";
+    return;
+  }
+
+  const width = 960;
+  const height = 300;
+  const pad = {top: 16, right: 28, bottom: 42, left: 52};
+  const plotW = width - pad.left - pad.right;
+  const plotH = height - pad.top - pad.bottom;
+  const maxY = Math.max(1, ...days.map(day => Object.values(dayUserCount[day] || {}).reduce((a,b)=>a+b,0)));
+  const xStep = days.length === 1 ? 0 : plotW / (days.length - 1);
+  const xFor = (idx) => pad.left + (days.length === 1 ? plotW / 2 : idx * xStep);
+  const yFor = (value) => pad.top + plotH - (value / maxY) * plotH;
+
+  const escapeXml = (value) => String(value)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+
+  const svgParts = [];
+  for (let i = 0; i <= 4; i++){
+    const y = pad.top + (plotH / 4) * i;
+    const tickValue = Math.round(maxY - (maxY / 4) * i);
+    svgParts.push(`<line class="line-grid" x1="${pad.left}" y1="${y}" x2="${width - pad.right}" y2="${y}"></line>`);
+    svgParts.push(`<text class="line-label" x="${pad.left - 10}" y="${y + 4}" text-anchor="end">${tickValue}</text>`);
+  }
+  svgParts.push(`<line class="line-axis" x1="${pad.left}" y1="${height - pad.bottom}" x2="${width - pad.right}" y2="${height - pad.bottom}"></line>`);
+  svgParts.push(`<line class="line-axis" x1="${pad.left}" y1="${pad.top}" x2="${pad.left}" y2="${height - pad.bottom}"></line>`);
+
+  userList.forEach(user => {
+    const points = days.map((day, idx) => {
+      const count = (dayUserCount[day] && dayUserCount[day][user]) || 0;
+      return {x: xFor(idx), y: yFor(count), count, day};
+    });
+    const path = points.map((p, idx) => `${idx === 0 ? "M" : "L"} ${p.x} ${p.y}`).join(" ");
+    const color = userColor(user);
+    svgParts.push(`<path class="line-path" d="${path}" stroke="${color}"></path>`);
+    points.forEach(p => {
+      svgParts.push(`<circle class="line-point" cx="${p.x}" cy="${p.y}" r="4.5" fill="${color}" data-tip="${escapeXml(`${user}: ${p.count} on ${p.day}`)}"></circle>`);
+    });
+  });
+
+  const labelIndexes = new Set([0, Math.floor((days.length - 1) / 2), days.length - 1]);
+  days.forEach((day, idx) => {
+    if (!labelIndexes.has(idx)) return;
+    svgParts.push(`<text class="line-label" x="${xFor(idx)}" y="${height - pad.bottom + 20}" text-anchor="middle">${fmtDay(day)}</text>`);
+  });
+
+  chartEl.innerHTML = `<svg viewBox="0 0 ${width} ${height}" role="img" aria-label="Usage over time by user">
+    ${svgParts.join("")}
+  </svg>`;
+
+  legendEl.innerHTML = userList.map(user =>
+    `<span class="item line-badge"><span class="dot" style="background:${userColor(user)}"></span>${user} (${userCounts[user] || 0})</span>`
+  ).join("");
+
+  const tooltip = document.getElementById("chart-tooltip");
+  chartEl.querySelectorAll(".line-point").forEach(point => {
+    const position = (e) => {
+      const padPx = 16;
+      let x = e.clientX + padPx;
+      let y = e.clientY - 12;
+      const maxX = window.innerWidth - tooltip.offsetWidth - 10;
+      if (x > maxX) x = e.clientX - tooltip.offsetWidth - padPx;
+      tooltip.style.left = x + "px";
+      tooltip.style.top = y + "px";
+    };
+    point.addEventListener("mouseenter", (e) => {
+      tooltip.textContent = point.getAttribute("data-tip");
+      tooltip.style.display = "block";
+      position(e);
+    });
+    point.addEventListener("mousemove", position);
+    point.addEventListener("mouseleave", () => { tooltip.style.display = "none"; });
+  });
+}
+
+function renderAppFocusLineChartV2(appName, events){
+  const section = document.getElementById("app-focus-section");
+  if (!appName){
+    section.style.display = "none";
+    return;
+  }
+  section.style.display = "block";
+
+  const users = Array.from(new Set(events.map(e => e.username))).sort();
+  const days = Array.from(new Set(events.map(e => e.date))).sort();
+  const appEvents = events.filter(e => e.app_name === appName);
+  const userCounts = {};
+  const dayUserCount = {};
+  appEvents.forEach(e => {
+    userCounts[e.username] = (userCounts[e.username] || 0) + 1;
+    dayUserCount[e.date] = dayUserCount[e.date] || {};
+    dayUserCount[e.date][e.username] = (dayUserCount[e.date][e.username] || 0) + 1;
+  });
+
+  const orderedUsers = Object.entries(userCounts).sort((a, b) => b[1] - a[1]).map(([u]) => u);
+  const userList = orderedUsers.length ? orderedUsers : users;
+  const timeWindow = getTimeWindow(currentTimeFilter);
+  const daySeries = timeWindow && timeWindow.start && timeWindow.end
+    ? daysBetween(timeWindow.start, timeWindow.end)
+    : (days.length > 60 ? days.slice(-60) : days);
+
+  const total = appEvents.length;
+  const uniqueUsers = Object.keys(userCounts).length;
+  const topUser = orderedUsers.length ? `${orderedUsers[0]} (${userCounts[orderedUsers[0]]})` : "—";
+  const peakDay = daySeries.slice().sort((a, b) => {
+    const aTotal = Object.values(dayUserCount[a] || {}).reduce((x, y) => x + y, 0);
+    const bTotal = Object.values(dayUserCount[b] || {}).reduce((x, y) => x + y, 0);
+    return bTotal - aTotal;
+  })[0];
+  const peakDayTotal = peakDay ? Object.values(dayUserCount[peakDay] || {}).reduce((a, b) => a + b, 0) : 0;
+
+  document.getElementById("app-focus-title").textContent = `Application focus — ${appName}`;
+  document.getElementById("app-focus-side").innerHTML = `
+    <div class="num">${total}</div>
+    <div class="lbl">Total events</div>
+    <div class="meta-row"><span>Unique users</span><span>${uniqueUsers}</span></div>
+    <div class="meta-row"><span>Top user</span><span>${topUser}</span></div>
+    <div class="meta-row"><span>Peak day</span><span>${peakDay ? fmtDay(peakDay) : "—"}</span></div>
+    <div class="meta-row"><span>Peak day total</span><span>${peakDayTotal}</span></div>
+  `;
+
+  const chartEl = document.getElementById("app-time-chart");
+  const legendEl = document.getElementById("app-user-legend");
+  if (daySeries.length === 0){
+    chartEl.innerHTML = `<div class="empty">No events for this app in the selected time range.</div>`;
+    legendEl.innerHTML = "";
+    return;
+  }
+
+  const palette = ["#5eead4","#f5a623","#f5719c","#a78bfa","#60a5fa","#84cc16","#fb923c","#38bdf8","#e879f9","#facc15"];
+  const userColor = (name) => {
+    const idx = userList.indexOf(name);
+    return palette[(idx >= 0 ? idx : 0) % palette.length];
+  };
+
+  const width = 1120;
+  const height = 340;
+  const pad = {top: 18, right: 28, bottom: 54, left: 56};
+  const plotW = width - pad.left - pad.right;
+  const plotH = height - pad.top - pad.bottom;
+  const maxY = Math.max(1, ...daySeries.map(day => Object.values(dayUserCount[day] || {}).reduce((a, b) => a + b, 0)));
+  const xStep = daySeries.length === 1 ? 0 : plotW / (daySeries.length - 1);
+  const xFor = (idx) => pad.left + (daySeries.length === 1 ? plotW / 2 : idx * xStep);
+  const yFor = (value) => pad.top + plotH - (value / maxY) * plotH;
+  const escapeXml = (value) => String(value)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+
+  const svgParts = [];
+  for (let i = 0; i <= 4; i++){
+    const y = pad.top + (plotH / 4) * i;
+    const tickValue = Math.round(maxY - (maxY / 4) * i);
+    svgParts.push(`<line class="line-grid" x1="${pad.left}" y1="${y}" x2="${width - pad.right}" y2="${y}"></line>`);
+    svgParts.push(`<text class="line-label" x="${pad.left - 10}" y="${y + 4}" text-anchor="end">${tickValue}</text>`);
+  }
+  svgParts.push(`<line class="line-axis" x1="${pad.left}" y1="${height - pad.bottom}" x2="${width - pad.right}" y2="${height - pad.bottom}"></line>`);
+  svgParts.push(`<line class="line-axis" x1="${pad.left}" y1="${pad.top}" x2="${pad.left}" y2="${height - pad.bottom}"></line>`);
+
+  userList.forEach(user => {
+    const points = daySeries.map((day, idx) => {
+      const count = (dayUserCount[day] && dayUserCount[day][user]) || 0;
+      return {x: xFor(idx), y: yFor(count), count, day};
+    });
+    const path = points.map((p, idx) => `${idx === 0 ? "M" : "L"} ${p.x} ${p.y}`).join(" ");
+    const color = userColor(user);
+    svgParts.push(`<path class="line-path" d="${path}" stroke="${color}"></path>`);
+    points.forEach(p => {
+      svgParts.push(`<circle class="line-point" cx="${p.x}" cy="${p.y}" r="4.5" fill="${color}" data-tip="${escapeXml(`${user}: ${p.count} on ${p.day}`)}"></circle>`);
+    });
+  });
+
+  const desiredLabels = Math.min(12, daySeries.length);
+  const labelIndexes = new Set();
+  if (daySeries.length <= desiredLabels){
+    for (let i = 0; i < daySeries.length; i++) labelIndexes.add(i);
+  } else {
+    for (let i = 0; i < desiredLabels; i++){
+      labelIndexes.add(Math.round((i * (daySeries.length - 1)) / (desiredLabels - 1)));
+    }
+  }
+  daySeries.forEach((day, idx) => {
+    if (!labelIndexes.has(idx)) return;
+    svgParts.push(`<text class="line-label" x="${xFor(idx)}" y="${height - pad.bottom + 24}" text-anchor="middle">${fmtDay(day)}</text>`);
+  });
+
+  chartEl.innerHTML = `<svg viewBox="0 0 ${width} ${height}" role="img" aria-label="Usage over time by user">
+    ${svgParts.join("")}
+  </svg>`;
+
+  legendEl.innerHTML = userList.map(user =>
+    `<span class="item line-badge"><span class="dot" style="background:${userColor(user)}"></span>${user} (${userCounts[user] || 0})</span>`
+  ).join("");
+
+  const tooltip = document.getElementById("chart-tooltip");
+  chartEl.querySelectorAll(".line-point").forEach(point => {
+    const position = (e) => {
+      const padPx = 16;
+      let x = e.clientX + padPx;
+      let y = e.clientY - 12;
+      const maxX = window.innerWidth - tooltip.offsetWidth - 10;
+      if (x > maxX) x = e.clientX - tooltip.offsetWidth - padPx;
+      tooltip.style.left = x + "px";
+      tooltip.style.top = y + "px";
+    };
+    point.addEventListener("mouseenter", (e) => {
+      tooltip.textContent = point.getAttribute("data-tip");
+      tooltip.style.display = "block";
+      position(e);
+    });
+    point.addEventListener("mousemove", position);
+    point.addEventListener("mouseleave", () => { tooltip.style.display = "none"; });
+  });
+}
+
+function renderAppUsageBucketChart(appName, events){
+  const section = document.getElementById("app-focus-section");
+  if (!appName){
+    section.style.display = "none";
+    return;
+  }
+  section.style.display = "block";
+
+  const chartEl = document.getElementById("app-time-chart");
+  const legendEl = document.getElementById("app-user-legend");
+  const bucketSelect = document.getElementById("app-bucket-filter");
+  const bucket = bucketSelect ? bucketSelect.value : currentAppBucket;
+
+  if (events.length === 0){
+    document.getElementById("app-focus-title").textContent = `Application focus — ${appName}`;
+    document.getElementById("app-focus-side").innerHTML = `
+      <div class="num">0</div>
+      <div class="lbl">Total events</div>
+      <div class="meta-row"><span>Unique users</span><span>0</span></div>
+      <div class="meta-row"><span>Top user</span><span>—</span></div>
+      <div class="meta-row"><span>Peak bucket</span><span>—</span></div>
+      <div class="meta-row"><span>Peak bucket total</span><span>0</span></div>
+    `;
+    chartEl.innerHTML = `<div class="empty">No events for this app in the selected time range.</div>`;
+    legendEl.innerHTML = "";
+    return;
+  }
+
+  const toLocalDate = (ymd) => new Date(ymd + "T00:00:00");
+  const ymd = (date) => localYmd(date);
+  const bucketStart = (dateStr) => {
+    const d = toLocalDate(dateStr);
+    if (bucket === "day") return ymd(d);
+    if (bucket === "week"){
+      const dow = (d.getDay() + 6) % 7;
+      d.setDate(d.getDate() - dow);
+      return ymd(d);
+    }
+    if (bucket === "month") return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-01`;
+    if (bucket === "year") return `${d.getFullYear()}-01-01`;
+    return ymd(d);
+  };
+  const nextBucket = (bucketYmd) => {
+    const d = toLocalDate(bucketYmd);
+    if (bucket === "day") d.setDate(d.getDate() + 1);
+    else if (bucket === "week") d.setDate(d.getDate() + 7);
+    else if (bucket === "month") d.setMonth(d.getMonth() + 1, 1);
+    else if (bucket === "year") d.setFullYear(d.getFullYear() + 1, 0, 1);
+    return ymd(d);
+  };
+  const bucketLabel = (bucketYmd) => {
+    const d = toLocalDate(bucketYmd);
+    if (bucket === "day") return fmtDay(bucketYmd);
+    if (bucket === "week") return fmtDay(bucketYmd);
+    if (bucket === "month") return d.toLocaleDateString(undefined, {month:"short", year:"numeric"});
+    if (bucket === "year") return String(d.getFullYear());
+    return fmtDay(bucketYmd);
+  };
+  const bucketKeySort = (a, b) => a.localeCompare(b);
+
+  const totalsByBucket = {};
+  const usersByBucket = {};
+  events.forEach(e => {
+    const key = bucketStart(e.date);
+    totalsByBucket[key] = (totalsByBucket[key] || 0) + 1;
+    usersByBucket[key] = usersByBucket[key] || {};
+    usersByBucket[key][e.username] = (usersByBucket[key][e.username] || 0) + 1;
+  });
+
+  const allUsers = Array.from(new Set(events.map(e => e.username))).sort();
+  const total = events.length;
+  const uniqueUsers = allUsers.length;
+  const topUser = allUsers.map(u => [u, events.filter(e => e.username === u).length]).sort((a,b) => b[1] - a[1])[0];
+  const bucketKeys = Object.keys(totalsByBucket).sort(bucketKeySort);
+  const firstBucket = bucketKeys[0];
+  const lastBucket = bucketKeys[bucketKeys.length - 1];
+  const peakBucket = bucketKeys.slice().sort((a, b) => (totalsByBucket[b] || 0) - (totalsByBucket[a] || 0))[0];
+
+  document.getElementById("app-focus-title").textContent = `Application focus — ${appName}`;
+  document.getElementById("app-focus-side").innerHTML = `
+    <div class="num">${total}</div>
+    <div class="lbl">Total events</div>
+    <div class="meta-row"><span>Unique users</span><span>${uniqueUsers}</span></div>
+    <div class="meta-row"><span>Top user</span><span>${topUser ? `${topUser[0]} (${topUser[1]})` : "—"}</span></div>
+    <div class="meta-row"><span>Peak bucket</span><span>${peakBucket ? bucketLabel(peakBucket) : "—"}</span></div>
+    <div class="meta-row"><span>Peak bucket total</span><span>${peakBucket ? totalsByBucket[peakBucket] : 0}</span></div>
+    <div class="app-bucket-row">
+      <span>Bucket</span>
+      <select id="app-bucket-filter-clone">
+        <option value="day" ${bucket === "day" ? "selected" : ""}>1 day</option>
+        <option value="week" ${bucket === "week" ? "selected" : ""}>1 week</option>
+        <option value="month" ${bucket === "month" ? "selected" : ""}>1 month</option>
+        <option value="year" ${bucket === "year" ? "selected" : ""}>1 year</option>
+      </select>
+    </div>
+  `;
+  const bucketClone = document.getElementById("app-bucket-filter-clone");
+  if (bucketClone){
+    bucketClone.addEventListener("change", (e) => {
+      currentAppBucket = e.target.value;
+      const main = document.getElementById("app-bucket-filter");
+      if (main) main.value = currentAppBucket;
+      applyFilterAndRender();
+    });
+  }
+
+  if (!firstBucket || !lastBucket){
+    chartEl.innerHTML = `<div class="empty">No events for this app in the selected time range.</div>`;
+    legendEl.innerHTML = "";
+    return;
+  }
+
+  const expandedBuckets = [];
+  for (let cursor = firstBucket; cursor <= lastBucket; cursor = nextBucket(cursor)){
+    expandedBuckets.push(cursor);
+    if (expandedBuckets.length > 2000) break;
+  }
+
+  const lineColor = "#5eead4";
+  const width = 1120;
+  const height = 340;
+  const pad = {top: 18, right: 28, bottom: 54, left: 56};
+  const plotW = width - pad.left - pad.right;
+  const plotH = height - pad.top - pad.bottom;
+  const maxY = Math.max(1, ...expandedBuckets.map(key => totalsByBucket[key] || 0));
+  const xStep = expandedBuckets.length === 1 ? 0 : plotW / (expandedBuckets.length - 1);
+  const xFor = (idx) => pad.left + (expandedBuckets.length === 1 ? plotW / 2 : idx * xStep);
+  const yFor = (value) => pad.top + plotH - (value / maxY) * plotH;
+  const escapeXml = (value) => String(value)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+
+  const svgParts = [];
+  for (let i = 0; i <= 4; i++){
+    const y = pad.top + (plotH / 4) * i;
+    const tickValue = Math.round(maxY - (maxY / 4) * i);
+    svgParts.push(`<line class="line-grid" x1="${pad.left}" y1="${y}" x2="${width - pad.right}" y2="${y}"></line>`);
+    svgParts.push(`<text class="line-label" x="${pad.left - 10}" y="${y + 4}" text-anchor="end">${tickValue}</text>`);
+  }
+  svgParts.push(`<line class="line-axis" x1="${pad.left}" y1="${height - pad.bottom}" x2="${width - pad.right}" y2="${height - pad.bottom}"></line>`);
+  svgParts.push(`<line class="line-axis" x1="${pad.left}" y1="${pad.top}" x2="${pad.left}" y2="${height - pad.bottom}"></line>`);
+
+  const points = expandedBuckets.map((bucketYmd, idx) => ({
+    x: xFor(idx),
+    y: yFor(totalsByBucket[bucketYmd] || 0),
+    count: totalsByBucket[bucketYmd] || 0,
+    day: bucketYmd,
+  }));
+  const path = points.map((p, idx) => `${idx === 0 ? "M" : "L"} ${p.x} ${p.y}`).join(" ");
+  svgParts.push(`<path class="line-path" d="${path}" stroke="${lineColor}"></path>`);
+  points.forEach(p => {
+    svgParts.push(`<circle class="line-point" cx="${p.x}" cy="${p.y}" r="4.5" fill="${lineColor}" data-tip="${escapeXml(`${appName}: ${p.count} in ${bucketLabel(p.day)}`)}"></circle>`);
+  });
+
+  const desiredLabels = Math.min(12, expandedBuckets.length);
+  const labelIndexes = new Set();
+  if (expandedBuckets.length <= desiredLabels){
+    for (let i = 0; i < expandedBuckets.length; i++) labelIndexes.add(i);
+  } else {
+    for (let i = 0; i < desiredLabels; i++){
+      labelIndexes.add(Math.round((i * (expandedBuckets.length - 1)) / (desiredLabels - 1)));
+    }
+  }
+  expandedBuckets.forEach((bucketYmd, idx) => {
+    if (!labelIndexes.has(idx)) return;
+    svgParts.push(`<text class="line-label" x="${xFor(idx)}" y="${height - pad.bottom + 24}" text-anchor="middle">${escapeXml(bucketLabel(bucketYmd))}</text>`);
+  });
+
+  chartEl.innerHTML = `<svg viewBox="0 0 ${width} ${height}" role="img" aria-label="Usage over time by bucket">
+    ${svgParts.join("")}
+  </svg>`;
+  legendEl.innerHTML = `<span class="item line-badge"><span class="dot" style="background:${lineColor}"></span>Total usage</span>`;
+
+  const tooltip = document.getElementById("chart-tooltip");
+  chartEl.querySelectorAll(".line-point").forEach(point => {
+    const position = (e) => {
+      const padPx = 16;
+      let x = e.clientX + padPx;
+      let y = e.clientY - 12;
+      const maxX = window.innerWidth - tooltip.offsetWidth - 10;
+      if (x > maxX) x = e.clientX - tooltip.offsetWidth - padPx;
+      tooltip.style.left = x + "px";
+      tooltip.style.top = y + "px";
+    };
+    point.addEventListener("mouseenter", (e) => {
+      tooltip.textContent = point.getAttribute("data-tip");
+      tooltip.style.display = "block";
+      position(e);
+    });
+    point.addEventListener("mousemove", position);
+    point.addEventListener("mouseleave", () => { tooltip.style.display = "none"; });
+  });
+}
+
+function renderAppUsageBucketChart(appName, events){
+  const section = document.getElementById("app-focus-section");
+  section.style.display = "block";
+
+  const chartEl = document.getElementById("app-time-chart");
+  const legendEl = document.getElementById("app-user-legend");
+  const bucketSelect = document.getElementById("app-bucket-filter-clone");
+  const bucket = bucketSelect ? bucketSelect.value : currentAppBucket;
+  const mode = appName ? "single" : "all";
+
+  if (bucketSelect){
+    bucketSelect.onchange = (e) => {
+      currentAppBucket = e.target.value;
+      applyFilterAndRender();
+    };
+  }
+
+  if (events.length === 0){
+    document.getElementById("app-focus-title").textContent = mode === "single"
+      ? `Application focus — ${appName}`
+      : "Application focus — All apps";
+    document.getElementById("app-focus-side").innerHTML = `
+      <div class="num">0</div>
+      <div class="lbl">Total events</div>
+      <div class="meta-row"><span>${mode === "single" ? "Unique users" : "Unique apps"}</span><span>0</span></div>
+      <div class="meta-row"><span>${mode === "single" ? "Top user" : "Top app"}</span><span>—</span></div>
+      <div class="meta-row"><span>Peak bucket</span><span>—</span></div>
+      <div class="meta-row"><span>Peak bucket total</span><span>0</span></div>
+      <div class="app-bucket-row">
+        <span>Bucket</span>
+        <select id="app-bucket-filter-clone">
+          <option value="day" ${bucket === "day" ? "selected" : ""}>1 day</option>
+          <option value="week" ${bucket === "week" ? "selected" : ""}>1 week</option>
+          <option value="month" ${bucket === "month" ? "selected" : ""}>1 month</option>
+          <option value="year" ${bucket === "year" ? "selected" : ""}>1 year</option>
+        </select>
+      </div>
+    `;
+    chartEl.innerHTML = `<div class="empty">No events in the selected time range.</div>`;
+    legendEl.innerHTML = "";
+    return;
+  }
+
+  const toLocalDate = (ymd) => new Date(ymd + "T00:00:00");
+  const ymd = (date) => localYmd(date);
+  const bucketStart = (dateStr) => {
+    const d = toLocalDate(dateStr);
+    if (bucket === "day") return ymd(d);
+    if (bucket === "week"){
+      const dow = (d.getDay() + 6) % 7;
+      d.setDate(d.getDate() - dow);
+      return ymd(d);
+    }
+    if (bucket === "month") return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-01`;
+    if (bucket === "year") return `${d.getFullYear()}-01-01`;
+    return ymd(d);
+  };
+  const nextBucket = (bucketYmd) => {
+    const d = toLocalDate(bucketYmd);
+    if (bucket === "day") d.setDate(d.getDate() + 1);
+    else if (bucket === "week") d.setDate(d.getDate() + 7);
+    else if (bucket === "month") d.setMonth(d.getMonth() + 1, 1);
+    else if (bucket === "year") d.setFullYear(d.getFullYear() + 1, 0, 1);
+    return ymd(d);
+  };
+  const bucketLabel = (bucketYmd) => {
+    const d = toLocalDate(bucketYmd);
+    if (bucket === "day") return fmtDay(bucketYmd);
+    if (bucket === "week") return `${fmtDay(bucketYmd)}`;
+    if (bucket === "month") return d.toLocaleDateString(undefined, {month:"short", year:"numeric"});
+    if (bucket === "year") return String(d.getFullYear());
+    return fmtDay(bucketYmd);
+  };
+
+  const bucketKeysSet = new Set();
+  const allApps = Array.from(new Set(events.map(e => e.app_name))).sort();
+  const totalsByBucket = {};
+  const seriesByApp = {};
+  const countsByApp = {};
+
+  events.forEach(e => {
+    const key = bucketStart(e.date);
+    bucketKeysSet.add(key);
+    totalsByBucket[key] = (totalsByBucket[key] || 0) + 1;
+    countsByApp[e.app_name] = (countsByApp[e.app_name] || 0) + 1;
+    if (mode === "all"){
+      seriesByApp[e.app_name] = seriesByApp[e.app_name] || {};
+      seriesByApp[e.app_name][key] = (seriesByApp[e.app_name][key] || 0) + 1;
+    }
+  });
+  if (mode === "single"){
+    seriesByApp[appName] = totalsByBucket;
+  }
+
+  const bucketKeys = Array.from(bucketKeysSet).sort((a, b) => a.localeCompare(b));
+  const firstBucket = bucketKeys[0];
+  const lastBucket = bucketKeys[bucketKeys.length - 1];
+  const expandedBuckets = [];
+  for (let cursor = firstBucket; cursor <= lastBucket; cursor = nextBucket(cursor)){
+    expandedBuckets.push(cursor);
+    if (expandedBuckets.length > 2000) break;
+  }
+
+  const total = events.length;
+  const bucketTotals = expandedBuckets.map(key => totalsByBucket[key] || 0);
+  const peakBucket = expandedBuckets.slice().sort((a, b) => (totalsByBucket[b] || 0) - (totalsByBucket[a] || 0))[0];
+  const peakBucketTotal = peakBucket ? (totalsByBucket[peakBucket] || 0) : 0;
+  const topUser = mode === "single"
+    ? Object.entries(events.reduce((acc, e) => {
+        acc[e.username] = (acc[e.username] || 0) + 1;
+        return acc;
+      }, {})).sort((a, b) => b[1] - a[1])[0]
+    : null;
+  const topApp = mode === "all"
+    ? Object.entries(countsByApp).sort((a, b) => b[1] - a[1])[0]
+    : null;
+
+  document.getElementById("app-focus-title").textContent = mode === "single"
+    ? `Application focus — ${appName}`
+    : "Application focus — All apps";
+  document.getElementById("app-focus-side").innerHTML = `
+    <div class="num">${total}</div>
+    <div class="lbl">Total events</div>
+    <div class="meta-row"><span>${mode === "single" ? "Unique users" : "Unique apps"}</span><span>${mode === "single" ? new Set(events.map(e => e.username)).size : allApps.length}</span></div>
+    <div class="meta-row"><span>${mode === "single" ? "Top user" : "Top app"}</span><span>${mode === "single" ? (topUser ? `${topUser[0]} (${topUser[1]})` : "—") : (topApp ? `${topApp[0]} (${topApp[1]})` : "—")}</span></div>
+    <div class="meta-row"><span>Peak bucket</span><span>${peakBucket ? bucketLabel(peakBucket) : "—"}</span></div>
+    <div class="meta-row"><span>Peak bucket total</span><span>${peakBucketTotal}</span></div>
+    <div class="app-bucket-row">
+      <span>Bucket</span>
+      <select id="app-bucket-filter-clone">
+        <option value="day" ${bucket === "day" ? "selected" : ""}>1 day</option>
+        <option value="week" ${bucket === "week" ? "selected" : ""}>1 week</option>
+        <option value="month" ${bucket === "month" ? "selected" : ""}>1 month</option>
+        <option value="year" ${bucket === "year" ? "selected" : ""}>1 year</option>
+      </select>
+    </div>
+  `;
+
+  const bucketClone = document.getElementById("app-bucket-filter-clone");
+  if (bucketClone){
+    bucketClone.onchange = (e) => {
+      currentAppBucket = e.target.value;
+      applyFilterAndRender();
+    };
+  }
+
+  const width = 1120;
+  const height = 340;
+  const pad = {top: 18, right: 28, bottom: 54, left: 56};
+  const plotW = width - pad.left - pad.right;
+  const plotH = height - pad.top - pad.bottom;
+  const maxY = Math.max(1, ...expandedBuckets.map(key => totalsByBucket[key] || 0), ...(mode === "all" ? allApps.flatMap(app => expandedBuckets.map(key => (seriesByApp[app] && seriesByApp[app][key]) || 0)) : []));
+  const xStep = expandedBuckets.length === 1 ? 0 : plotW / (expandedBuckets.length - 1);
+  const xFor = (idx) => pad.left + (expandedBuckets.length === 1 ? plotW / 2 : idx * xStep);
+  const yFor = (value) => pad.top + plotH - (value / maxY) * plotH;
+  const escapeXml = (value) => String(value)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+
+  const svgParts = [];
+  for (let i = 0; i <= 4; i++){
+    const y = pad.top + (plotH / 4) * i;
+    const tickValue = Math.round(maxY - (maxY / 4) * i);
+    svgParts.push(`<line class="line-grid" x1="${pad.left}" y1="${y}" x2="${width - pad.right}" y2="${y}"></line>`);
+    svgParts.push(`<text class="line-label" x="${pad.left - 10}" y="${y + 4}" text-anchor="end">${tickValue}</text>`);
+  }
+  svgParts.push(`<line class="line-axis" x1="${pad.left}" y1="${height - pad.bottom}" x2="${width - pad.right}" y2="${height - pad.bottom}"></line>`);
+  svgParts.push(`<line class="line-axis" x1="${pad.left}" y1="${pad.top}" x2="${pad.left}" y2="${height - pad.bottom}"></line>`);
+
+  const visibleApps = mode === "all"
+    ? allApps.filter(app => !currentAppHiddenApps.has(app))
+    : [appName];
+  const paletteApps = mode === "all" ? allApps : [appName];
+  if (visibleApps.length === 0){
+    chartEl.innerHTML = `<div class="empty">All app lines are hidden. Click the legend items to bring one back.</div>`;
+    legendEl.innerHTML = allApps.map(app => {
+      const color = colorFor(app, allApps);
+      return `<span class="item line-badge toggleable is-hidden" data-app="${app}"><span class="dot" style="background:${color}"></span>${app} (${countsByApp[app] || 0})</span>`;
+    }).join("");
+    legendEl.querySelectorAll(".toggleable").forEach(item => {
+      item.addEventListener("click", () => {
+        const app = item.getAttribute("data-app");
+        if (!app) return;
+        if (currentAppHiddenApps.has(app)) currentAppHiddenApps.delete(app);
+        else currentAppHiddenApps.add(app);
+        applyFilterAndRender();
+      });
+    });
+    return;
+  }
+  visibleApps.forEach(app => {
+    const color = colorFor(app, paletteApps);
+    const series = seriesByApp[app] || {};
+    const points = expandedBuckets.map((bucketYmd, idx) => ({
+      x: xFor(idx),
+      y: yFor(series[bucketYmd] || 0),
+      count: series[bucketYmd] || 0,
+      bucket: bucketYmd,
+    }));
+    const path = points.map((p, idx) => `${idx === 0 ? "M" : "L"} ${p.x} ${p.y}`).join(" ");
+    svgParts.push(`<path class="line-path" d="${path}" stroke="${color}"></path>`);
+    points.forEach(p => {
+      svgParts.push(`<circle class="line-point" cx="${p.x}" cy="${p.y}" r="4.5" fill="${color}" data-tip="${escapeXml(`${app}: ${p.count} in ${bucketLabel(p.bucket)}`)}"></circle>`);
+    });
+  });
+
+  const desiredLabels = Math.min(12, expandedBuckets.length);
+  const labelIndexes = new Set();
+  if (expandedBuckets.length <= desiredLabels){
+    for (let i = 0; i < expandedBuckets.length; i++) labelIndexes.add(i);
+  } else {
+    for (let i = 0; i < desiredLabels; i++){
+      labelIndexes.add(Math.round((i * (expandedBuckets.length - 1)) / (desiredLabels - 1)));
+    }
+  }
+  expandedBuckets.forEach((bucketYmd, idx) => {
+    if (!labelIndexes.has(idx)) return;
+    svgParts.push(`<text class="line-label" x="${xFor(idx)}" y="${height - pad.bottom + 24}" text-anchor="middle">${escapeXml(bucketLabel(bucketYmd))}</text>`);
+  });
+
+  chartEl.innerHTML = `<svg viewBox="0 0 ${width} ${height}" role="img" aria-label="Usage over time by bucket">
+    ${svgParts.join("")}
+  </svg>`;
+
+  if (mode === "single"){
+    legendEl.innerHTML = `<span class="item line-badge"><span class="dot" style="background:${colorFor(appName, [appName])}"></span>${appName}</span>`;
+  } else {
+    legendEl.innerHTML = allApps.map(app => {
+      const hidden = currentAppHiddenApps.has(app);
+      const color = colorFor(app, allApps);
+      return `<span class="item line-badge toggleable ${hidden ? "is-hidden" : ""}" data-app="${app}"><span class="dot" style="background:${color}"></span>${app} (${countsByApp[app] || 0})</span>`;
+    }).join("");
+    legendEl.querySelectorAll(".toggleable").forEach(item => {
+      item.addEventListener("click", () => {
+        const app = item.getAttribute("data-app");
+        if (!app) return;
+        if (currentAppHiddenApps.has(app)) currentAppHiddenApps.delete(app);
+        else currentAppHiddenApps.add(app);
+        applyFilterAndRender();
+      });
+    });
+  }
+
+  const tooltip = document.getElementById("chart-tooltip");
+  chartEl.querySelectorAll(".line-point").forEach(point => {
+    const position = (e) => {
+      const padPx = 16;
+      let x = e.clientX + padPx;
+      let y = e.clientY - 12;
+      const maxX = window.innerWidth - tooltip.offsetWidth - 10;
+      if (x > maxX) x = e.clientX - tooltip.offsetWidth - padPx;
+      tooltip.style.left = x + "px";
+      tooltip.style.top = y + "px";
+    };
+    point.addEventListener("mouseenter", (e) => {
+      tooltip.textContent = point.getAttribute("data-tip");
+      tooltip.style.display = "block";
+      position(e);
+    });
+    point.addEventListener("mousemove", position);
+    point.addEventListener("mouseleave", () => { tooltip.style.display = "none"; });
+  });
 }
 
 function render(events, allEventsForColor){
@@ -790,18 +1932,25 @@ function render(events, allEventsForColor){
   if (userList.length === 0){
     matrixEl.innerHTML = `<div class="empty">Nothing logged yet.</div>`;
   } else {
+    const columnTotals = {};
+    let grandTotal = 0;
+    appList.forEach(a => { columnTotals[a] = 0; });
+
     let rows = userList.map(u => {
       const cells = appList.map(a => {
         const c = (userAppCount[u] && userAppCount[u][a]) || 0;
+        columnTotals[a] += c;
+        grandTotal += c;
         return `<td class="num-cell">${c ? c : "&middot;"}</td>`;
       }).join("");
       const rowTotal = Object.values(userAppCount[u] || {}).reduce((a,b)=>a+b,0);
       return `<tr><td>${u}</td>${cells}<td class="num-cell"><strong>${rowTotal}</strong></td></tr>`;
     }).join("");
+    const totalCells = appList.map(a => `<td class="num-cell"><strong>${columnTotals[a] || 0}</strong></td>`).join("");
     const head = appList.map(a => `<th><span class="app-pill" style="border-color:${colorFor(a, globalAppList)};color:${colorFor(a, globalAppList)}">${a}</span></th>`).join("");
     matrixEl.innerHTML = `<table>
       <thead><tr><th>User</th>${head}<th>Total</th></tr></thead>
-      <tbody>${rows}</tbody>
+      <tbody>${rows}<tr><td><strong>TOTAL</strong></td>${totalCells}<td class="num-cell"><strong>${grandTotal}</strong></td></tr></tbody>
     </table>`;
   }
 
