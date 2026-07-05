@@ -1,0 +1,3 @@
+- The last x days filter, does not seem to update 01 Daily ledger and 03 Recent activity when we have selected all users
+- Selection filter on the application
+    - Graph in time to see how much it is used

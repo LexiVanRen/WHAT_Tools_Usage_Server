@@ -1,0 +1,958 @@
+{
+  "events": [
+    {
+      "username": "vanlex",
+      "app_name": "What",
+      "timestamp": "2026-02-10T10:55:52",
+      "date": "2026-02-10"
+    },
+    {
+      "username": "vanlex",
+      "app_name": "Serial",
+      "timestamp": "2026-02-25T08:06:24",
+      "date": "2026-02-25"
+    },
+    {
+      "username": "vanlex",
+      "app_name": "Jtag",
+      "timestamp": "2026-01-05T15:29:24",
+      "date": "2026-01-05"
+    },
+    {
+      "username": "vanlex",
+      "app_name": "Jtag",
+      "timestamp": "2026-10-26T01:49:00",
+      "date": "2026-10-26"
+    },
+    {
+      "username": "vanlex",
+      "app_name": "Jtag",
+      "timestamp": "2026-05-31T13:13:18",
+      "date": "2026-05-31"
+    },
+        {
+      "username": "vanlex",
+      "app_name": "Jtag",
+      "timestamp": "2026-05-31T14:13:18",
+      "date": "2026-05-31"
+    },
+    {
+      "username": "vanlex",
+      "app_name": "Touchscreen",
+      "timestamp": "2026-06-06T06:23:26",
+      "date": "2026-06-06"
+    },
+    {
+      "username": "vanlex",
+      "app_name": "Touchscreen",
+      "timestamp": "2026-02-14T13:24:04",
+      "date": "2026-02-14"
+    },
+    {
+      "username": "vanlex",
+      "app_name": "Touchscreen",
+      "timestamp": "2026-03-01T15:54:50",
+      "date": "2026-03-01"
+    },
+    {
+      "username": "vanlex",
+      "app_name": "Touchscreen",
+      "timestamp": "2026-04-25T19:38:49",
+      "date": "2026-04-25"
+    },
+    {
+      "username": "vanlex",
+      "app_name": "Touchscreen",
+      "timestamp": "2026-09-22T14:11:02",
+      "date": "2026-09-22"
+    },
+    {
+      "username": "vanlex",
+      "app_name": "Sram",
+      "timestamp": "2026-04-14T16:48:49",
+      "date": "2026-04-14"
+    },
+    {
+      "username": "vanlex",
+      "app_name": "Sram",
+      "timestamp": "2026-10-05T08:19:43",
+      "date": "2026-10-05"
+    },
+    {
+      "username": "vanlex",
+      "app_name": "Sram",
+      "timestamp": "2026-03-06T15:48:19",
+      "date": "2026-03-06"
+    },
+    {
+      "username": "vanlex",
+      "app_name": "Sram",
+      "timestamp": "2026-06-18T12:36:00",
+      "date": "2026-06-18"
+    },
+    {
+      "username": "vanlex",
+      "app_name": "Ethernet",
+      "timestamp": "2026-07-27T23:32:17",
+      "date": "2026-07-27"
+    },
+    {
+      "username": "vanlex",
+      "app_name": "Ethernet",
+      "timestamp": "2026-03-30T22:12:59",
+      "date": "2026-03-30"
+    },
+    {
+      "username": "vanlex",
+      "app_name": "Ethernet",
+      "timestamp": "2026-04-06T19:00:51",
+      "date": "2026-04-06"
+    },
+    {
+      "username": "vanlex",
+      "app_name": "Ethernet",
+      "timestamp": "2026-10-26T15:42:28",
+      "date": "2026-10-26"
+    },
+    {
+      "username": "vanlex",
+      "app_name": "Drivedoctor",
+      "timestamp": "2026-09-07T01:57:50",
+      "date": "2026-09-07"
+    },
+    {
+      "username": "vanlex",
+      "app_name": "Profibus",
+      "timestamp": "2026-05-11T00:09:14",
+      "date": "2026-05-11"
+    },
+    {
+      "username": "vanlex",
+      "app_name": "Profibus",
+      "timestamp": "2026-09-06T17:37:30",
+      "date": "2026-09-06"
+    },
+    {
+      "username": "vanlex",
+      "app_name": "Profibus",
+      "timestamp": "2026-06-12T23:04:37",
+      "date": "2026-06-12"
+    },
+    {
+      "username": "vanlex",
+      "app_name": "Sacoffline",
+      "timestamp": "2026-03-11T20:23:04",
+      "date": "2026-03-11"
+    },
+    {
+      "username": "vanlex",
+      "app_name": "Sacoffline",
+      "timestamp": "2026-11-01T01:53:04",
+      "date": "2026-11-01"
+    },
+    {
+      "username": "ondsve",
+      "app_name": "What",
+      "timestamp": "2026-08-23T08:55:22",
+      "date": "2026-08-23"
+    },
+    {
+      "username": "ondsve",
+      "app_name": "What",
+      "timestamp": "2026-07-24T04:56:56",
+      "date": "2026-07-24"
+    },
+    {
+      "username": "ondsve",
+      "app_name": "Serial",
+      "timestamp": "2026-10-06T01:23:38",
+      "date": "2026-10-06"
+    },
+    {
+      "username": "ondsve",
+      "app_name": "Serial",
+      "timestamp": "2026-10-01T02:54:02",
+      "date": "2026-10-01"
+    },
+    {
+      "username": "ondsve",
+      "app_name": "Serial",
+      "timestamp": "2026-08-09T19:57:33",
+      "date": "2026-08-09"
+    },
+    {
+      "username": "ondsve",
+      "app_name": "Serial",
+      "timestamp": "2026-08-05T14:33:24",
+      "date": "2026-08-05"
+    },
+    {
+      "username": "ondsve",
+      "app_name": "Jtag",
+      "timestamp": "2026-04-20T18:19:03",
+      "date": "2026-04-20"
+    },
+    {
+      "username": "ondsve",
+      "app_name": "Jtag",
+      "timestamp": "2026-02-04T18:53:01",
+      "date": "2026-02-04"
+    },
+    {
+      "username": "ondsve",
+      "app_name": "Jtag",
+      "timestamp": "2026-12-09T10:01:57",
+      "date": "2026-12-09"
+    },
+    {
+      "username": "ondsve",
+      "app_name": "Touchscreen",
+      "timestamp": "2026-02-26T17:36:39",
+      "date": "2026-02-26"
+    },
+    {
+      "username": "ondsve",
+      "app_name": "Touchscreen",
+      "timestamp": "2026-08-22T07:58:55",
+      "date": "2026-08-22"
+    },
+    {
+      "username": "ondsve",
+      "app_name": "Drivedoctor",
+      "timestamp": "2026-02-08T16:21:01",
+      "date": "2026-02-08"
+    },
+    {
+      "username": "ondsve",
+      "app_name": "Drivedoctor",
+      "timestamp": "2026-08-31T02:21:40",
+      "date": "2026-08-31"
+    },
+    {
+      "username": "ondsve",
+      "app_name": "Drivedoctor",
+      "timestamp": "2026-12-31T21:56:58",
+      "date": "2026-12-31"
+    },
+    {
+      "username": "ondsve",
+      "app_name": "Profibus",
+      "timestamp": "2026-10-21T14:06:50",
+      "date": "2026-10-21"
+    },
+    {
+      "username": "ondsve",
+      "app_name": "Profibus",
+      "timestamp": "2026-09-30T12:33:13",
+      "date": "2026-09-30"
+    },
+    {
+      "username": "ondsve",
+      "app_name": "Profibus",
+      "timestamp": "2026-12-11T18:04:51",
+      "date": "2026-12-11"
+    },
+    {
+      "username": "ondsve",
+      "app_name": "Profibus",
+      "timestamp": "2026-04-17T16:05:40",
+      "date": "2026-04-17"
+    },
+    {
+      "username": "ondsve",
+      "app_name": "Sacoffline",
+      "timestamp": "2026-07-20T07:09:51",
+      "date": "2026-07-20"
+    },
+    {
+      "username": "dember",
+      "app_name": "Serial",
+      "timestamp": "2026-07-26T08:37:23",
+      "date": "2026-07-26"
+    },
+    {
+      "username": "dember",
+      "app_name": "Serial",
+      "timestamp": "2026-12-06T14:09:42",
+      "date": "2026-12-06"
+    },
+    {
+      "username": "dember",
+      "app_name": "Jtag",
+      "timestamp": "2026-04-04T12:44:21",
+      "date": "2026-04-04"
+    },
+    {
+      "username": "dember",
+      "app_name": "Jtag",
+      "timestamp": "2026-08-16T04:15:42",
+      "date": "2026-08-16"
+    },
+    {
+      "username": "dember",
+      "app_name": "Touchscreen",
+      "timestamp": "2026-05-31T04:09:25",
+      "date": "2026-05-31"
+    },
+    {
+      "username": "dember",
+      "app_name": "Touchscreen",
+      "timestamp": "2026-05-09T05:56:53",
+      "date": "2026-05-09"
+    },
+    {
+      "username": "dember",
+      "app_name": "Touchscreen",
+      "timestamp": "2026-10-01T22:41:53",
+      "date": "2026-10-01"
+    },
+    {
+      "username": "dember",
+      "app_name": "Touchscreen",
+      "timestamp": "2026-05-07T17:21:55",
+      "date": "2026-05-07"
+    },
+    {
+      "username": "dember",
+      "app_name": "Touchscreen",
+      "timestamp": "2026-10-03T19:23:28",
+      "date": "2026-10-03"
+    },
+    {
+      "username": "dember",
+      "app_name": "Sram",
+      "timestamp": "2026-06-19T13:16:17",
+      "date": "2026-06-19"
+    },
+    {
+      "username": "dember",
+      "app_name": "Sram",
+      "timestamp": "2026-12-04T02:50:56",
+      "date": "2026-12-04"
+    },
+    {
+      "username": "dember",
+      "app_name": "Ethernet",
+      "timestamp": "2026-07-17T05:10:32",
+      "date": "2026-07-17"
+    },
+    {
+      "username": "dember",
+      "app_name": "Ethernet",
+      "timestamp": "2026-07-16T14:58:40",
+      "date": "2026-07-16"
+    },
+    {
+      "username": "dember",
+      "app_name": "Ethernet",
+      "timestamp": "2026-03-20T00:23:48",
+      "date": "2026-03-20"
+    },
+    {
+      "username": "dember",
+      "app_name": "Profibus",
+      "timestamp": "2026-04-30T14:06:41",
+      "date": "2026-04-30"
+    },
+    {
+      "username": "dember",
+      "app_name": "Sacoffline",
+      "timestamp": "2026-01-29T00:15:29",
+      "date": "2026-01-29"
+    },
+    {
+      "username": "dember",
+      "app_name": "Sacoffline",
+      "timestamp": "2026-10-04T15:33:49",
+      "date": "2026-10-04"
+    },
+    {
+      "username": "dember",
+      "app_name": "Sacoffline",
+      "timestamp": "2026-09-14T14:11:34",
+      "date": "2026-09-14"
+    },
+    {
+      "username": "dember",
+      "app_name": "Sacoffline",
+      "timestamp": "2026-08-09T12:41:17",
+      "date": "2026-08-09"
+    },
+    {
+      "username": "vanlow",
+      "app_name": "What",
+      "timestamp": "2026-12-17T19:40:07",
+      "date": "2026-12-17"
+    },
+    {
+      "username": "vanlow",
+      "app_name": "Serial",
+      "timestamp": "2026-12-22T16:41:33",
+      "date": "2026-12-22"
+    },
+    {
+      "username": "vanlow",
+      "app_name": "Serial",
+      "timestamp": "2026-08-26T17:08:36",
+      "date": "2026-08-26"
+    },
+    {
+      "username": "vanlow",
+      "app_name": "Serial",
+      "timestamp": "2026-11-13T12:12:00",
+      "date": "2026-11-13"
+    },
+    {
+      "username": "vanlow",
+      "app_name": "Serial",
+      "timestamp": "2026-11-24T11:48:04",
+      "date": "2026-11-24"
+    },
+    {
+      "username": "vanlow",
+      "app_name": "Serial",
+      "timestamp": "2026-12-14T23:14:01",
+      "date": "2026-12-14"
+    },
+    {
+      "username": "vanlow",
+      "app_name": "Jtag",
+      "timestamp": "2026-01-27T09:43:06",
+      "date": "2026-01-27"
+    },
+    {
+      "username": "vanlow",
+      "app_name": "Jtag",
+      "timestamp": "2026-02-24T04:26:43",
+      "date": "2026-02-24"
+    },
+    {
+      "username": "vanlow",
+      "app_name": "Touchscreen",
+      "timestamp": "2026-09-05T11:42:41",
+      "date": "2026-09-05"
+    },
+    {
+      "username": "vanlow",
+      "app_name": "Touchscreen",
+      "timestamp": "2026-09-03T15:20:44",
+      "date": "2026-09-03"
+    },
+    {
+      "username": "vanlow",
+      "app_name": "Sram",
+      "timestamp": "2026-02-24T07:31:12",
+      "date": "2026-02-24"
+    },
+    {
+      "username": "vanlow",
+      "app_name": "Sram",
+      "timestamp": "2026-01-08T08:28:32",
+      "date": "2026-01-08"
+    },
+    {
+      "username": "vanlow",
+      "app_name": "Ethernet",
+      "timestamp": "2026-03-10T17:57:45",
+      "date": "2026-03-10"
+    },
+    {
+      "username": "vanlow",
+      "app_name": "Ethernet",
+      "timestamp": "2026-02-04T07:12:48",
+      "date": "2026-02-04"
+    },
+    {
+      "username": "vanlow",
+      "app_name": "Sacoffline",
+      "timestamp": "2026-03-31T17:58:47",
+      "date": "2026-03-31"
+    },
+    {
+      "username": "vanlow",
+      "app_name": "Sacoffline",
+      "timestamp": "2026-12-02T05:21:58",
+      "date": "2026-12-02"
+    },
+    {
+      "username": "vanlow",
+      "app_name": "Sacoffline",
+      "timestamp": "2026-03-31T01:59:21",
+      "date": "2026-03-31"
+    },
+    {
+      "username": "vanlow",
+      "app_name": "Sacoffline",
+      "timestamp": "2026-07-16T01:47:38",
+      "date": "2026-07-16"
+    },
+    {
+      "username": "vandor",
+      "app_name": "Serial",
+      "timestamp": "2026-08-08T23:40:37",
+      "date": "2026-08-08"
+    },
+    {
+      "username": "vandor",
+      "app_name": "Serial",
+      "timestamp": "2026-11-25T22:23:14",
+      "date": "2026-11-25"
+    },
+    {
+      "username": "vandor",
+      "app_name": "Serial",
+      "timestamp": "2026-01-23T07:33:43",
+      "date": "2026-01-23"
+    },
+    {
+      "username": "vandor",
+      "app_name": "Serial",
+      "timestamp": "2026-03-25T15:10:56",
+      "date": "2026-03-25"
+    },
+    {
+      "username": "vandor",
+      "app_name": "Serial",
+      "timestamp": "2026-06-25T07:31:04",
+      "date": "2026-06-25"
+    },
+    {
+      "username": "vandor",
+      "app_name": "Touchscreen",
+      "timestamp": "2026-10-07T12:06:54",
+      "date": "2026-10-07"
+    },
+    {
+      "username": "vandor",
+      "app_name": "Touchscreen",
+      "timestamp": "2026-08-07T08:31:53",
+      "date": "2026-08-07"
+    },
+    {
+      "username": "vandor",
+      "app_name": "Touchscreen",
+      "timestamp": "2026-05-17T20:52:46",
+      "date": "2026-05-17"
+    },
+    {
+      "username": "vandor",
+      "app_name": "Touchscreen",
+      "timestamp": "2026-09-14T20:35:32",
+      "date": "2026-09-14"
+    },
+    {
+      "username": "vandor",
+      "app_name": "Touchscreen",
+      "timestamp": "2026-02-03T14:47:53",
+      "date": "2026-02-03"
+    },
+    {
+      "username": "vandor",
+      "app_name": "Sram",
+      "timestamp": "2026-10-02T18:44:51",
+      "date": "2026-10-02"
+    },
+    {
+      "username": "vandor",
+      "app_name": "Sram",
+      "timestamp": "2026-07-14T17:06:44",
+      "date": "2026-07-14"
+    },
+    {
+      "username": "vandor",
+      "app_name": "Sram",
+      "timestamp": "2026-03-30T02:26:15",
+      "date": "2026-03-30"
+    },
+    {
+      "username": "vandor",
+      "app_name": "Sram",
+      "timestamp": "2026-02-24T20:55:17",
+      "date": "2026-02-24"
+    },
+    {
+      "username": "vandor",
+      "app_name": "Drivedoctor",
+      "timestamp": "2026-10-23T10:35:16",
+      "date": "2026-10-23"
+    },
+    {
+      "username": "vandor",
+      "app_name": "Profibus",
+      "timestamp": "2026-05-23T06:50:36",
+      "date": "2026-05-23"
+    },
+    {
+      "username": "vandor",
+      "app_name": "Profibus",
+      "timestamp": "2026-06-26T03:48:58",
+      "date": "2026-06-26"
+    },
+    {
+      "username": "vandor",
+      "app_name": "Profibus",
+      "timestamp": "2026-06-20T23:37:10",
+      "date": "2026-06-20"
+    },
+    {
+      "username": "vandor",
+      "app_name": "Profibus",
+      "timestamp": "2026-09-25T10:04:21",
+      "date": "2026-09-25"
+    },
+    {
+      "username": "vandor",
+      "app_name": "Profibus",
+      "timestamp": "2026-08-28T21:29:19",
+      "date": "2026-08-28"
+    },
+    {
+      "username": "vandor",
+      "app_name": "Sacoffline",
+      "timestamp": "2026-07-05T14:15:16",
+      "date": "2026-07-05"
+    },
+    {
+      "username": "vandor",
+      "app_name": "Sacoffline",
+      "timestamp": "2026-12-20T14:46:40",
+      "date": "2026-12-20"
+    },
+    {
+      "username": "debnie",
+      "app_name": "What",
+      "timestamp": "2026-07-06T06:12:35",
+      "date": "2026-07-06"
+    },
+    {
+      "username": "debnie",
+      "app_name": "What",
+      "timestamp": "2026-02-15T20:22:09",
+      "date": "2026-02-15"
+    },
+    {
+      "username": "debnie",
+      "app_name": "What",
+      "timestamp": "2026-04-29T21:34:03",
+      "date": "2026-04-29"
+    },
+    {
+      "username": "debnie",
+      "app_name": "Jtag",
+      "timestamp": "2026-11-18T12:56:05",
+      "date": "2026-11-18"
+    },
+    {
+      "username": "debnie",
+      "app_name": "Jtag",
+      "timestamp": "2026-06-28T06:15:25",
+      "date": "2026-06-28"
+    },
+    {
+      "username": "debnie",
+      "app_name": "Jtag",
+      "timestamp": "2026-06-02T22:32:10",
+      "date": "2026-06-02"
+    },
+    {
+      "username": "debnie",
+      "app_name": "Touchscreen",
+      "timestamp": "2026-10-26T04:42:35",
+      "date": "2026-10-26"
+    },
+    {
+      "username": "debnie",
+      "app_name": "Sram",
+      "timestamp": "2026-11-23T14:27:24",
+      "date": "2026-11-23"
+    },
+    {
+      "username": "debnie",
+      "app_name": "Sram",
+      "timestamp": "2026-04-04T16:28:13",
+      "date": "2026-04-04"
+    },
+    {
+      "username": "debnie",
+      "app_name": "Sram",
+      "timestamp": "2026-04-08T16:20:09",
+      "date": "2026-04-08"
+    },
+    {
+      "username": "debnie",
+      "app_name": "Ethernet",
+      "timestamp": "2026-08-15T05:41:36",
+      "date": "2026-08-15"
+    },
+    {
+      "username": "debnie",
+      "app_name": "Ethernet",
+      "timestamp": "2026-05-30T16:51:23",
+      "date": "2026-05-30"
+    },
+    {
+      "username": "debnie",
+      "app_name": "Drivedoctor",
+      "timestamp": "2026-01-17T23:41:18",
+      "date": "2026-01-17"
+    },
+    {
+      "username": "debnie",
+      "app_name": "Profibus",
+      "timestamp": "2026-05-19T02:21:05",
+      "date": "2026-05-19"
+    },
+    {
+      "username": "debnie",
+      "app_name": "Profibus",
+      "timestamp": "2026-11-17T16:32:22",
+      "date": "2026-11-17"
+    },
+    {
+      "username": "debnie",
+      "app_name": "Sacoffline",
+      "timestamp": "2026-12-27T20:42:50",
+      "date": "2026-12-27"
+    },
+    {
+      "username": "dekwar",
+      "app_name": "Serial",
+      "timestamp": "2026-09-27T07:08:32",
+      "date": "2026-09-27"
+    },
+    {
+      "username": "dekwar",
+      "app_name": "Serial",
+      "timestamp": "2026-11-24T14:40:40",
+      "date": "2026-11-24"
+    },
+    {
+      "username": "dekwar",
+      "app_name": "Serial",
+      "timestamp": "2026-04-20T23:12:19",
+      "date": "2026-04-20"
+    },
+    {
+      "username": "dekwar",
+      "app_name": "Jtag",
+      "timestamp": "2026-12-20T09:11:39",
+      "date": "2026-12-20"
+    },
+    {
+      "username": "dekwar",
+      "app_name": "Touchscreen",
+      "timestamp": "2026-10-30T08:35:18",
+      "date": "2026-10-30"
+    },
+    {
+      "username": "dekwar",
+      "app_name": "Touchscreen",
+      "timestamp": "2026-05-15T07:59:12",
+      "date": "2026-05-15"
+    },
+    {
+      "username": "dekwar",
+      "app_name": "Touchscreen",
+      "timestamp": "2026-05-20T19:26:50",
+      "date": "2026-05-20"
+    },
+    {
+      "username": "dekwar",
+      "app_name": "Touchscreen",
+      "timestamp": "2026-08-12T21:22:43",
+      "date": "2026-08-12"
+    },
+    {
+      "username": "dekwar",
+      "app_name": "Touchscreen",
+      "timestamp": "2026-04-18T23:58:46",
+      "date": "2026-04-18"
+    },
+    {
+      "username": "dekwar",
+      "app_name": "Sram",
+      "timestamp": "2026-06-06T02:48:15",
+      "date": "2026-06-06"
+    },
+    {
+      "username": "dekwar",
+      "app_name": "Sram",
+      "timestamp": "2026-10-06T06:56:08",
+      "date": "2026-10-06"
+    },
+    {
+      "username": "dekwar",
+      "app_name": "Sram",
+      "timestamp": "2026-08-21T02:05:55",
+      "date": "2026-08-21"
+    },
+    {
+      "username": "dekwar",
+      "app_name": "Ethernet",
+      "timestamp": "2026-03-08T10:46:19",
+      "date": "2026-03-08"
+    },
+    {
+      "username": "dekwar",
+      "app_name": "Drivedoctor",
+      "timestamp": "2026-08-03T10:22:07",
+      "date": "2026-08-03"
+    },
+    {
+      "username": "dekwar",
+      "app_name": "Drivedoctor",
+      "timestamp": "2026-11-29T19:04:46",
+      "date": "2026-11-29"
+    },
+    {
+      "username": "dekwar",
+      "app_name": "Profibus",
+      "timestamp": "2026-09-23T01:42:05",
+      "date": "2026-09-23"
+    },
+    {
+      "username": "dekwar",
+      "app_name": "Profibus",
+      "timestamp": "2026-06-21T10:03:35",
+      "date": "2026-06-21"
+    },
+    {
+      "username": "dekwar",
+      "app_name": "Profibus",
+      "timestamp": "2026-09-13T13:07:36",
+      "date": "2026-09-13"
+    },
+    {
+      "username": "dekwar",
+      "app_name": "Profibus",
+      "timestamp": "2026-07-12T04:17:46",
+      "date": "2026-07-12"
+    },
+    {
+      "username": "dekwar",
+      "app_name": "Profibus",
+      "timestamp": "2026-05-11T09:12:02",
+      "date": "2026-05-11"
+    },
+    {
+      "username": "dekwar",
+      "app_name": "Sacoffline",
+      "timestamp": "2026-05-01T06:54:59",
+      "date": "2026-05-01"
+    },
+    {
+      "username": "dekwar",
+      "app_name": "Sacoffline",
+      "timestamp": "2026-01-13T00:14:50",
+      "date": "2026-01-13"
+    },
+    {
+      "username": "dekwar",
+      "app_name": "Sacoffline",
+      "timestamp": "2026-05-19T21:14:17",
+      "date": "2026-05-19"
+    },
+    {
+      "username": "dekwar",
+      "app_name": "Sacoffline",
+      "timestamp": "2026-01-06T17:54:42",
+      "date": "2026-01-06"
+    },
+    {
+      "username": "willod",
+      "app_name": "Serial",
+      "timestamp": "2026-07-20T16:14:59",
+      "date": "2026-07-20"
+    },
+    {
+      "username": "willod",
+      "app_name": "Touchscreen",
+      "timestamp": "2026-09-10T14:44:46",
+      "date": "2026-09-10"
+    },
+    {
+      "username": "willod",
+      "app_name": "Touchscreen",
+      "timestamp": "2026-09-08T11:18:05",
+      "date": "2026-09-08"
+    },
+    {
+      "username": "willod",
+      "app_name": "Touchscreen",
+      "timestamp": "2026-11-16T07:40:41",
+      "date": "2026-11-16"
+    },
+    {
+      "username": "willod",
+      "app_name": "Touchscreen",
+      "timestamp": "2026-09-24T16:41:28",
+      "date": "2026-09-24"
+    },
+    {
+      "username": "willod",
+      "app_name": "Sram",
+      "timestamp": "2026-02-07T12:09:29",
+      "date": "2026-02-07"
+    },
+    {
+      "username": "willod",
+      "app_name": "Sram",
+      "timestamp": "2026-04-22T20:50:14",
+      "date": "2026-04-22"
+    },
+    {
+      "username": "willod",
+      "app_name": "Sram",
+      "timestamp": "2026-06-03T07:22:43",
+      "date": "2026-06-03"
+    },
+    {
+      "username": "willod",
+      "app_name": "Sram",
+      "timestamp": "2026-12-12T10:16:51",
+      "date": "2026-12-12"
+    },
+    {
+      "username": "willod",
+      "app_name": "Ethernet",
+      "timestamp": "2026-11-30T21:55:29",
+      "date": "2026-11-30"
+    },
+    {
+      "username": "willod",
+      "app_name": "Drivedoctor",
+      "timestamp": "2026-08-22T20:44:29",
+      "date": "2026-08-22"
+    },
+    {
+      "username": "willod",
+      "app_name": "Drivedoctor",
+      "timestamp": "2026-12-11T16:14:36",
+      "date": "2026-12-11"
+    },
+    {
+      "username": "willod",
+      "app_name": "Drivedoctor",
+      "timestamp": "2026-12-05T20:56:37",
+      "date": "2026-12-05"
+    },
+    {
+      "username": "willod",
+      "app_name": "Profibus",
+      "timestamp": "2026-09-11T05:11:23",
+      "date": "2026-09-11"
+    },
+    {
+      "username": "willod",
+      "app_name": "Profibus",
+      "timestamp": "2026-03-08T02:43:18",
+      "date": "2026-03-08"
+    },
+    {
+      "username": "willod",
+      "app_name": "Sacoffline",
+      "timestamp": "2026-04-17T20:05:53",
+      "date": "2026-04-17"
+    }
+  ]
+}
