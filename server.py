@@ -1,24 +1,4 @@
 #!/usr/bin/env python3
-"""
-WHAT Tools usage tracker.
-
-Pure Python standard library - no pip installs needed (no Flask etc).
-Run with:  python3 server.py
-Then open: http://localhost:8000/WHAT_tools_overview/
-
-Endpoints
----------
-GET/POST /api/WHAT_tools_action/{username}_{app_name}
-    Records one "usage event" for that user + app, timestamped now.
-    username is forced to lowercase, app_name is forced to Capitalised.
-    Example: /api/WHAT_tools_action/john_slack  ->  saved as john / Slack
-
-GET /api/WHAT_tools_data
-    Returns the raw JSON store (used by the dashboard page itself).
-
-GET /WHAT_tools_overview/
-    A nice HTML dashboard: per-user/per-app totals + a daily usage ledger.
-"""
 
 import json
 import os
